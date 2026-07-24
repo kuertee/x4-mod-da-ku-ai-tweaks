@@ -100,6 +100,17 @@
 						<set_value name="global.$kAAITByShipId.{'$' + @this.assignedcontrolled.idcode}.$attackData.$isNewTarget" exact="true" />
 					</do_if>
 				</do_else>
+				<!-- ensure default order has correct properties -->
+				<do_if value="this.assignedcontrolled.defaultorder.$kAAITParam_isAvoidHighRisk? and this.assignedcontrolled.order.$kAAITParam_isAvoidHighRisk?">
+					<do_if value="this.assignedcontrolled.defaultorder.$kAAITParam_isAvoidHighRisk != this.assignedcontrolled.order.$kAAITParam_isAvoidHighRisk">
+						<edit_order_param order="this.assignedcontrolled.defaultorder" param="'kAAITParam_isAvoidHighRisk'" value="this.assignedcontrolled.order.$kAAITParam_isAvoidHighRisk" />
+					</do_if>
+				</do_if>
+				<do_if value="this.assignedcontrolled.defaultorder.$kAAITParam_isStepForwardWithdraw? and this.assignedcontrolled.order.$kAAITParam_isStepForwardWithdraw?">
+					<do_if value="this.assignedcontrolled.defaultorder.$kAAITParam_isStepForwardWithdraw != this.assignedcontrolled.order.$kAAITParam_isStepForwardWithdraw">
+						<edit_order_param order="this.assignedcontrolled.defaultorder" param="'kAAITParam_isStepForwardWithdraw'" value="this.assignedcontrolled.order.$kAAITParam_isStepForwardWithdraw" />
+					</do_if>
+				</do_if>
 				<debug_text text="@this.assignedcontrolled.idcode + ' $isAttacking: ' + @global.$kAAITByShipId.{'$' + @this.assignedcontrolled.idcode}.$isAttacking" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)" />
 				<debug_text text="@this.assignedcontrolled.idcode + ' $attackData: ' + @global.$kAAITByShipId.{'$' + @this.assignedcontrolled.idcode}.$attackData" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)" />
 			</actions>
@@ -159,12 +170,39 @@
 				</do_if>
 				<debug_text text="@this.assignedcontrolled.idcode + ' kAAIT_Deinit $isDeInit: ' + $isDeInit + ' order.script: ' + @this.assignedcontrolled.order.script + ' order.$kAAITParam_iskAAITOrder: ' + @this.assignedcontrolled.order.$kAAITParam_iskAAITOrder" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)" />
 				<do_if value="$isDeInit">
+					<do_if value="this.assignedcontrolled and this.assignedcontrolled.idcode">
+						<do_if value="@global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.keys.count">
+							<debug_text text="@this.assignedcontrolled.idcode + ' keys.list %s'.[@global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.keys.list]" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)" />
+							<do_for_each name="$key" in="global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.keys.list">
+								<do_if value="
+									not [
+										'$kAAIT_isAllowOtherTargets_user',
+										'$kAAIT_isAvoidHighRisk_user',
+										'$kAAIT_isStepForwardWithdraw_user',
+										'$ship'
+									].indexof.{$key}">
+									<remove_value name="global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.{$key}" />
+								</do_if>
+							</do_for_each>
+							<debug_text text="@this.assignedcontrolled.idcode + ' keys.list (post trim) %s'.[@global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.keys.list]" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)" />
+							<do_if value="
+								(not @global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.keys.count) or
+								(
+									global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.keys.count == 1 and
+									global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.$ship?
+								)">
+								<do_if value="@global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}">
+									<remove_value name="global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}" />
+								</do_if>
+							</do_if>
+						</do_if>
+					</do_if>
 					<include_interrupt_actions ref="kAAIT_DeregisterShip" />
 				</do_if>
 				<do_elseif value="global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}?">
 					<set_value name="global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.$isAttacking" exact="$kAAIT_wasAttacking" />
+					<debug_text text="@this.assignedcontrolled.idcode + ' kAAIT_Deinit $isAttacking: ' + @global.$kAAITByShipId.{'$' + @this.assignedcontrolled.idcode}.$isAttacking" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)" />
 				</do_elseif>
-				<debug_text text="@this.assignedcontrolled.idcode + ' kAAIT_Deinit $isAttacking: ' + @global.$kAAITByShipId.{'$' + @this.assignedcontrolled.idcode}.$isAttacking" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)" />
 			</actions>
 
 			<actions name="kAAIT_CleanUpOldVersionData">
@@ -324,7 +362,7 @@
 								<check_value value="@this.assignedcontrolled.order.script == 'order.fight.attack.object'" />
 								<check_value value="@this.assignedcontrolled.order.script == 'order.fight.board'" />
 								<check_value value="@this.assignedcontrolled.order.script == 'order.fight.tactical'" />
-								<check_value value="@this.assignedcontrolled.primarypurpose != purpose.fight" />
+								<check_value value="this.assignedcontrolled.primarypurpose != purpose.fight" />
 								<check_value value="not @this.assignedcontrolled.iscapitalship" />
 							</check_any>
 							<set_value name="$kAAIT_attacker" exact="if event.param.defensible then event.param.defensible else event.param" />
@@ -1640,7 +1678,7 @@
 						<position value="$kAAIT_pos_escortEnemy" />
 					</create_orientation>
 					<set_value name="$kAAIT_result_yawDeg" exact="$kAAIT_rot_fromEnemyToEscort.yaw * 180 / pi" />
-					<debug_text text="@this.assignedcontrolled.idcode + ' $kAAIT_result_yawDeg: ' + $kAAIT_result_yawDeg" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)" />
+					<debug_text text="@this.assignedcontrolled.idcode + ' $kAAIT_result_yawDeg ($kAAIT_rot_fromEnemyToEscort): ' + $kAAIT_result_yawDeg" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)" />
 					<set_value name="$kAAIT_result_pitchDeg" exact="$kAAIT_rot_fromEnemyToEscort.pitch * 180 / pi" />
 					<set_value name="$kAAIT_index_self" exact="$kAAIT_target_escort.subordinates.indexof.{this.assignedcontrolled}" />
 					<set_value name="$kAAIT_maxAngle" exact="45" />
@@ -1652,6 +1690,7 @@
 					</do_else>
 					<set_value name="$kAAIT_yaw_adj" exact="($kAAIT_maxAngle * -1) + (($kAAIT_index_self - 1) * $kAAIT_angleForOneShip)" />
 					<set_value name="$kAAIT_result_yawDeg" operation="add" exact="$kAAIT_yaw_adj" />
+					<debug_text text="@this.assignedcontrolled.idcode + ' $kAAIT_result_yawDeg (adjusted): ' + $kAAIT_result_yawDeg" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)" />
 				</do_if>
 				<do_else>
 					<set_value name="$kAAIT_result_yawDeg" exact="$kAAIT_yaw_fromEscort" />
@@ -1663,6 +1702,10 @@
 					x="$kAAIT_pos_escort.x + 10km * sin ($kAAIT_result_yawRad) * cos ($kAAIT_result_pitchRad)"
 					y="$kAAIT_pos_escort.y + 10km * sin ($kAAIT_result_pitchRad)"
 					z="$kAAIT_pos_escort.z + 10km * cos ($kAAIT_result_yawRad) * cos ($kAAIT_result_pitchRad)"/>
+				<debug_text text="@this.assignedcontrolled.idcode + ' $kAAIT_result_pos_escort.distanceto.{$kAAIT_pos_escort} %s'.[$kAAIT_result_pos_escort.distanceto.{$kAAIT_pos_escort}]" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)" />
+				<do_if value="@$kAAIT_pos_escortEnemy">
+					<debug_text text="@this.assignedcontrolled.idcode + ' $kAAIT_result_pos_escort.distanceto.{$kAAIT_pos_escortEnemy} %s'.[$kAAIT_result_pos_escort.distanceto.{$kAAIT_pos_escortEnemy}]" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)" />
+				</do_if>
 				<!-- <do_if value="$kAAIT_pos_escortEnemy">
 					<create_orientation name="$kAAIT_rot_fromEnemyToEscort" orientation="look_at" refposition="$kAAIT_result_pos_escort">
 						<position value="$kAAIT_pos_escortEnemy" />
@@ -1677,7 +1720,18 @@
 					<debug_text text="@this.assignedcontrolled.idcode + ' kAAIT_GetDestination order: ' + @this.assignedcontrolled.order.script" />
 					<debug_text text="@this.assignedcontrolled.idcode + ' ===== NOT KAAIT SHIP ====='" />
 				</do_if>
-				<do_if value="global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.$destination? and global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.$destination.$nextPathComponent and global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.$destination.$nextPathComponent.exists">
+				<do_if value="
+					global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.$destination?
+					and global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.$destination.$nextPathComponent
+					and global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.$destination.$nextPathComponent.exists
+					and (
+						(not @this.assignedcontrolled.order.$primarytarget)
+						or @this.assignedcontrolled.order.$primarytarget == global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.$destination.$nextPathComponent
+					)
+					and (
+						(not @this.assignedcontrolled.order.$selectedtarget)
+						or @this.assignedcontrolled.order.$selectedtarget == global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.$destination.$nextPathComponent
+					)">
 					<set_value name="$kAAIT_result_destination_sourceId" exact="global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.$destination.$from" />
 					<set_value name="$kAAIT_result_destination" exact="global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.$destination.$nextPathComponent" />
 					<set_value name="$kAAIT_result_destinationPosition" exact="global.$kAAITByShipId.{'$' + this.assignedcontrolled.idcode}.$destination.$nextPathComponentPosition" />

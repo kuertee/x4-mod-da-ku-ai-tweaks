@@ -13,7 +13,7 @@
 					@global.$kAAIT_Data.$xssm_isAvoidHighRisk and
 					(
 						(not global.$kAAITByShipId.{'$' + @this.assignedcontrolled.idcode}.$kAAIT_isAvoidHighRisk_user?) or
-						    @global.$kAAITByShipId.{'$' + @this.assignedcontrolled.idcode}.$kAAIT_isAvoidHighRisk_user
+						@global.$kAAITByShipId.{'$' + @this.assignedcontrolled.idcode}.$kAAIT_isAvoidHighRisk_user
 					)
 				) or
 				(
@@ -27,7 +27,7 @@
 					(@global.$kAAIT_Data.$lxl_isAvoidHighRisk_vShip or @global.$kAAIT_Data.$lxl_isAvoidHighRisk_vStation) and
 					(
 						(not global.$kAAITByShipId.{'$' + @this.assignedcontrolled.idcode}.$kAAIT_isAvoidHighRisk_user?) or
-						    @global.$kAAITByShipId.{'$' + @this.assignedcontrolled.idcode}.$kAAIT_isAvoidHighRisk_user
+						@global.$kAAITByShipId.{'$' + @this.assignedcontrolled.idcode}.$kAAIT_isAvoidHighRisk_user
 					)
 				) or
 				(
@@ -41,9 +41,27 @@
 <!-- 
 	<interrupts>
 -->
-	<!-- <add pos="after" sel="//interrupts/library">
+	<!-- <add sel="//interrupts/library">
 		<handler ref="kAAIT_Handler_NewBigTarget" />
 	</add> -->
+	<add sel="//interrupts">
+		<!-- event_object_enemy_found of enemy stations
+		vanilla ignores enemy stations. i.e. primarypurpose == purpose.fight
+		-->
+		<handler>
+			<conditions>
+				<event_object_enemy_found object="this.assignedcontrolled" />
+				<check_value value="$kAAITParam_isAvoidHighRisk" />
+				<check_value value="this.assignedcontrolled.primarypurpose != purpose.fight" />
+				<check_value value="event.param.isclass.station" />
+				<check_value value="this.assignedcontrolled.ishostileto.{event.param}" />
+			</conditions>
+			<actions>
+				<debug_text text="@this.assignedcontrolled.idcode + ' %s primarypurpose %s event.param %s isclass.station %s'.[event.name, this.assignedcontrolled.primarypurpose, event.param.idcode, event.param.isclass.station]" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)" />
+				<abort_called_scripts resume="kAAIT_label_escort_during_attacks"/>
+			</actions>
+		</handler>
+	</add>
 <!-- add. purspose: do not restock if commander has an attack order or there's an enemy nearby.
 	<signal_objects object="event.object" param="'resupply'" param2="[false]" param3="$debugchance" delay="10ms" comment="param2 = [urgent?, resupplystationID], param3 = $debugchance"/>
 -->
@@ -90,18 +108,14 @@
 		<resume label="start" comment="in case the new order fails, do this" />
 
 		<label name="kAAIT_label_escort_during_attacks" />
-		<substitute_text text="$kAAIT_testName" source="this.assignedcontrolled.knownname">
-			<replace string="'kAAIT escort attack pos'" with="'EXISTS!'"/>
-		</substitute_text>
 		<set_value name="$kAAIT_target_escort" exact="$target" />
 		<include_interrupt_actions ref="kAAIT_GetEscortPos" />
-		<get_safe_pos result="$kAAIT_pos" zone="$target.zone" object="$target.sector" value="$kAAIT_result_pos_escort" />
-		<set_value name="$kAAIT_orderLocation_space" exact="$target.zone" />
-		<set_value name="$kAAIT_orderLocation_pos" exact="$kAAIT_pos" />
-		<run_script name="'move.generic'" result="$movesuccess">
-			<param name="destination" value="$kAAIT_orderLocation_space" />
-			<param name="position" value="$kAAIT_orderLocation_pos" />
-		</run_script>
+		<create_order object="this.assignedcontrolled" id="'MoveGeneric'" immediate="true">
+			<param name="destination" value="this.sector" />
+			<param name="position" value="$kAAIT_result_pos_escort" />
+		</create_order>
+		<wait min="1s" max="3s" comment="stop this order from continuing as the new order is created" />
+		<resume label="start" comment="in case the new order fails, do this" />
 	</add>
 	<!-- <add pos="after" sel="//attention[@min=&quot;visible&quot;]//label[@name=&quot;start&quot;]">
 		<set_value name="$debugchance" exact="100" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)"/>
@@ -141,11 +155,49 @@
 			<signal_objects object="this.assignedcontrolled.commander" param="'kAAIT_new_subordinate'" param2="this.assignedcontrolled" />
 		</do_if>
 	</add>
+<!-- purpose: do not move to commander if commander is attacking.
+	<do_if value="(this.sector != $target.sector) or (((not this.assignedcontrolled.iscapitalship and not $target.zone.isclass.highway) or this.zone != $target.zone) and this.assignedcontrolled.bboxdistanceto.{$target} gt [10km, $formationparam].max)">
+		<run_script name="'move.generic'" result="$movesuccess">
+-->
+	<add pos="before" sel="//attention[@min=&quot;unknown&quot;]//do_if[@value=&quot;(this.assignedcontrolled.assignment == assignment.attack) and @$squadorder.$primarytarget.canbeattacked and ((this.ship.hullpercentage) le $thresholdbreak) and not this.assignedcontrolled.subordinategroupdockoverride&quot;]">
+		<do_if value="@$kAAITParam_isAvoidHighRisk">
+			<do_if value="
+				this.assignedcontrolled.primarypurpose != purpose.fight and
+				(
+					@$target.order.script == 'order.fight.attack.object' or
+					@$target.order.script == 'order.fight.board' or
+					@$target.order.$kAAITParam_iskAAITOrder or
+					@$target.order.script == 'order.fight.tactical'
+				)">
+				<resume label="kAAIT_label_escort_during_attacks" />
+			</do_if>
+		</do_if>
+	</add>
 <!-- purpose: do not create formation if commander is attacking.
 	why? depending on formation, when they are lined up in front of a station, vulnerable ships (e.g. carrier) is put to the front
 	<create_formation leader="$target" follower="this.assignedcontrolled" formation="$currentformation" param="$formationparam" maxshipsperline="$maxshipsperline" rollmembers="$rollmembers" rollformation="$rollformation"/>
 -->
 	<add pos="before" sel="//attention[@min=&quot;visible&quot;]//create_formation[@leader=&quot;$target&quot;]">
+		<do_if value="@$kAAITParam_isAvoidHighRisk">
+			<do_if value="
+				this.assignedcontrolled.primarypurpose != purpose.fight and
+				(
+					@$target.order.script == 'order.fight.attack.object' or
+					@$target.order.script == 'order.fight.board' or
+					@$target.order.$kAAITParam_iskAAITOrder or
+					@$target.order.script == 'order.fight.tactical'
+				)">
+				<resume label="kAAIT_label_escort_during_attacks" />
+			</do_if>
+		</do_if>
+	</add>
+<!-- purpose: attack handler: move away if commander is attacking.
+	<do_while value="$target.isoperational and (($target.isplayerowned) or $leaderpilot) and (this.assignedcontrolled.isformationwingman or ($iscarrierbased and @this.assignedcontrolled.dock.container == $target) or $target.dock or (((@$target.order.id == 'DockAndWait') or (@$target.order.id == 'DockAt')) and $target.hascontext.{$target.order.$destination.zone}))">
+		...
+		<wait>
+			<actions>
+-->
+	<add sel="//attention[@min=&quot;visible&quot;]//do_while[@value=&quot;$target.isoperational and (($target.isplayerowned) or $leaderpilot) and (this.assignedcontrolled.isformationwingman or ($iscarrierbased and @this.assignedcontrolled.dock.container == $target) or $target.dock or (((@$target.order.id == 'DockAndWait') or (@$target.order.id == 'DockAt')) and $target.hascontext.{$target.order.$destination.zone}))&quot;]//wait//actions">
 		<do_if value="@$kAAITParam_isAvoidHighRisk">
 			<do_if value="
 				this.assignedcontrolled.primarypurpose != purpose.fight and
@@ -172,7 +224,7 @@
 	`YbodP' 88  Y8 88  Yb 88  Y8  YbodP     YP  YP    88  Y8
  -->
 <!-- purpose: avoid.
-	<attention min="visible">
+	<attention min="unknown">
 		<actions>
 			...
 			<label name="start" />
@@ -190,13 +242,12 @@
 		<label name="kAAIT_label_escort_during_attacks" />
 		<set_value name="$kAAIT_target_escort" exact="$target" />
 		<include_interrupt_actions ref="kAAIT_GetEscortPos" />
-		<get_safe_pos result="$kAAIT_pos" zone="$target.zone" object="$target.sector" value="$kAAIT_result_pos_escort" />
-		<set_value name="$kAAIT_orderLocation_space" exact="$target.zone" />
-		<set_value name="$kAAIT_orderLocation_pos" exact="$kAAIT_pos" />
-		<run_script name="'move.generic'" result="$movesuccess">
-			<param name="destination" value="$kAAIT_orderLocation_space" />
-			<param name="position" value="$kAAIT_orderLocation_pos" />
-		</run_script>
+		<create_order object="this.assignedcontrolled" id="'MoveGeneric'" immediate="true">
+			<param name="destination" value="this.sector" />
+			<param name="position" value="$kAAIT_result_pos_escort" />
+		</create_order>
+		<wait min="1s" max="3s" comment="stop this order from continuing as the new order is created" />
+		<resume label="start" comment="in case the new order fails, do this" />
 	</add>
 	<!-- <add pos="after" sel="//attention[@min=&quot;unknown&quot;]//label[@name=&quot;start&quot;]">
 		<set_value name="$debugchance" exact="100" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)"/>
@@ -235,11 +286,49 @@
 	<add pos="after" sel="//attention[@min=&quot;unknown&quot;]//do_if[@value=&quot;$target.isoperational&quot;]//add_to_group[@groupname=&quot;$leaderpilot.$escortgroup&quot;][@object=&quot;this.ship&quot;]">
 		<signal_objects object="this.assignedcontrolled.commander" param="'kAAIT_new_subordinate'" param2="this.assignedcontrolled" />
 	</add>
+<!-- purpose: do not move to commander if commander is attacking.
+	<do_if value="(this.sector != $target.sector) or (((not this.assignedcontrolled.iscapitalship and not $target.zone.isclass.highway) or this.zone != $target.zone) and this.assignedcontrolled.bboxdistanceto.{$target} gt [10km, $formationparam].max)">
+		<run_script name="'move.generic'" result="$movesuccess">
+-->
+	<add pos="before" sel="//attention[@min=&quot;unknown&quot;]//do_if[@value=&quot;(this.sector != $target.sector) or (((not this.assignedcontrolled.iscapitalship and not $target.zone.isclass.highway) or this.zone != $target.zone) and this.assignedcontrolled.bboxdistanceto.{$target} gt [10km, $formationparam].max)&quot;]//run_script[@name=&quot;'move.generic'&quot;]">
+		<do_if value="@$kAAITParam_isAvoidHighRisk">
+			<do_if value="
+				this.assignedcontrolled.primarypurpose != purpose.fight and
+				(
+					@$target.order.script == 'order.fight.attack.object' or
+					@$target.order.script == 'order.fight.board' or
+					@$target.order.$kAAITParam_iskAAITOrder or
+					@$target.order.script == 'order.fight.tactical'
+				)">
+				<resume label="kAAIT_label_escort_during_attacks" />
+			</do_if>
+		</do_if>
+	</add>
 <!-- purpose: do not create formation if commander is attacking.
 	why? depending on formation, when they are lined up in front of a station, vulnerable ships (e.g. carrier) is put to the front
 	<create_formation leader="$target" follower="this.assignedcontrolled" formation="$currentformation" param="$formationparam" maxshipsperline="$maxshipsperline" rollmembers="$rollmembers" rollformation="$rollformation"/>
 -->
 	<add pos="before" sel="//attention[@min=&quot;unknown&quot;]//create_formation[@leader=&quot;$target&quot;]">
+		<do_if value="@$kAAITParam_isAvoidHighRisk">
+			<do_if value="
+				this.assignedcontrolled.primarypurpose != purpose.fight and
+				(
+					@$target.order.script == 'order.fight.attack.object' or
+					@$target.order.script == 'order.fight.board' or
+					@$target.order.$kAAITParam_iskAAITOrder or
+					@$target.order.script == 'order.fight.tactical'
+				)">
+				<resume label="kAAIT_label_escort_during_attacks" />
+			</do_if>
+		</do_if>
+	</add>
+<!-- purpose: attack handler: move away if commander is attacking.
+	<do_if value="@$target.isoperational">
+		...
+		<wait exact="$waittime">
+			<actions>
+-->
+	<add sel="//attention[@min=&quot;unknown&quot;]//do_if[@value=&quot;@$target.isoperational&quot;]//wait[@exact=&quot;$waittime&quot;]//actions">
 		<do_if value="@$kAAITParam_isAvoidHighRisk">
 			<do_if value="
 				this.assignedcontrolled.primarypurpose != purpose.fight and
@@ -286,7 +375,7 @@
 	<!-- <add pos="before" sel="(//attention[@min=&quot;visible&quot;]//do_if[@value=&quot;(this.sector != $target.sector) or (((not @this.assignedcontrolled.iscapitalship and not $target.zone.isclass.highway) or this.zone != $target.zone) and this.assignedcontrolled.bboxdistanceto.{$target} gt 10km)&quot;])[1]">
 		<debug_text text="@this.assignedcontrolled.idcode + ' far away'" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)"/>
 	</add> -->
-	<add pos="before" sel="(//attention[@min=&quot;visible&quot;]//run_script[@name=&quot;'move.generic'&quot;][@result=&quot;$movesuccess&quot;])[2]">
+	<add pos="before" sel="//attention[@min=&quot;visible&quot;]//run_script[@name=&quot;'move.generic'&quot;][@result=&quot;$movesuccess&quot;]">
 		<debug_text text="@this.assignedcontrolled.idcode + ' run_script move.generic'" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)"/>
 	</add>
 	<add pos="before" sel="//attention[@min=&quot;visible&quot;]//wait[@max=&quot;500ms&quot;]">
@@ -324,9 +413,9 @@
 	<add pos="after" sel="//attention[@min=&quot;unknown&quot;]//label[@name=&quot;start&quot;]">
 		<debug_text text="@this.assignedcontrolled.idcode + ' LABEL start'" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)"/>
 	</add>
-	<add pos="before" sel="(//attention[@min=&quot;unknown&quot;]//run_script[@name=&quot;'move.generic'&quot;][@result=&quot;$movesuccess&quot;])[2]">
+	<!-- <add pos="before" sel="(//attention[@min=&quot;unknown&quot;]//run_script[@name=&quot;'move.generic'&quot;][@result=&quot;$movesuccess&quot;])[2]">
 		<debug_text text="@this.assignedcontrolled.idcode + ' run_script move.generic'" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)"/>
-	</add>
+	</add> -->
 	<add pos="before" sel="//attention[@min=&quot;unknown&quot;]//wait[@exact=&quot;500ms&quot;]">
 		<debug_text text="@this.assignedcontrolled.idcode + ' wait EXACT 500ms'" chance="if @$debugchance then $debugchance else (if @this.assignedcontrolled.idcode == @global.$kAAIT_Data.$debugChance_idCode or (@global.$kAAIT_Data.$debugChance_idCode == 'all' and (@$kAAITParam_isAvoidHighRisk or @$kAAITParam_isStepForwardWithdraw or @$kAAITParam_iskAAITOrder)) then @global.$kAAIT_Data.$debugChance else 0)"/>
 	</add>

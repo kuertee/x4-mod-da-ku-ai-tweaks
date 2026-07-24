@@ -339,55 +339,10 @@
 					<actions>
 						<set_value name="$ShipData" exact="@global.$kAAIT_Data.$byShipId.{$IdCode}" />
 						<debug_text text="$IdCode + ': ' + $Ship + ' $ShipData: ' + $ShipData" chance="@global.$kAAIT_Data.$debugChance" />
-						<do_if value="(not $Ship.exists) or (not $ShipData)">
-							<debug_text text="$IdCode + ' has no data. removing.'" chance="@global.$kAAIT_Data.$debugChance" />
+						<do_if value="(not $Ship) or (not $Ship.exists) or (not $Ship.isoperational) or (not $ShipData)">
+							<debug_text text="'%s has no data. removing.'.[$IdCode]" chance="@global.$kAAIT_Data.$debugChance" />
 							<remove_value name="global.$kAAIT_Data.$byShipId.{$IdCode}" />
 						</do_if>
-						<do_else>
-							<set_value name="$isCleanThisShip" exact="true" />
-							<do_if value="@$ShipData.$ship.isclass.ship">
-								<do_if value="@global.$kAAIT_Data.$byShipId.{$IdCode}.$attackData.$bigEnemies.count">
-									<set_value name="$isCleanThisShip" exact="false" />
-									<break />
-								</do_if>
-								<do_else>
-									<do_for_each name="$order" in="$ShipData.$ship.orders">
-										<do_if value="$order.id == 'Attack' or $order.id == 'TacticalOrder' or @$order.$kAAITParam_iskAAITOrder">
-											<set_value name="$isCleanThisShip" exact="false" />
-											<break />
-										</do_if>
-									</do_for_each>
-								</do_else>
-							</do_if>
-							<debug_text text="$IdCode + ' $isCleanThisShip: ' + $isCleanThisShip + ' $ShipData.keys.list: ' + $ShipData.keys.list" chance="@global.$kAAIT_Data.$debugChance" />
-							<do_if value="$isCleanThisShip">
-								<do_for_each name="$key" in="$ShipData.keys.list">
-									<do_if value="
-										not [
-											'$kAAIT_isAllowOtherTargets_user',
-											'$kAAIT_isAvoidHighRisk_user',
-											'$kAAIT_isStepForwardWithdraw_user',
-											'$ship'
-										].indexof.{$key}">
-										<remove_value name="$ShipData.{$key}" />
-									</do_if>
-								</do_for_each>
-								<do_if value="
-									global.$kAAIT_Data.$byShipId.{$IdCode}? and
-									(
-										(not global.$kAAIT_Data.$byShipId.{$IdCode}.keys.count) or
-										(
-											global.$kAAIT_Data.$byShipId.{$IdCode}.keys.count == 1 and
-											global.$kAAIT_Data.$byShipId.{$IdCode}.$ship?
-										)
-									)" comment="not registered or doesn't have a player setting (e.g. is allow avoid), remove this data">
-									<do_if value="global.$kAAIT_Data.$byShipId.{$IdCode}?">
-										<remove_value name="global.$kAAIT_Data.$byShipId.{$IdCode}" />
-									</do_if>
-									<debug_text text="$IdCode + ' removing ship from data.'" chance="@global.$kAAIT_Data.$debugChance" />
-								</do_if>
-							</do_if>
-						</do_else>
 					</actions>
 				</library>
 				<cue name="kAAIT_SettingsByShip_CleanUpOnReload_RunOnce">
@@ -1581,6 +1536,7 @@
 				<create_position name="$posAtSector" space="$ship.sector" object="$ship" />
 				<debug_text text="'$posAtSector %s'.[$posAtSector]" />
 				<debug_text text="'$ship: ' + $ship.knownname + ' (' + $ship.idcode + ')'" />
+				<debug_text text="'$ship.threatscore: ' + @$ship.threatscore" />
 				<debug_text text="'$ship.type: ' + @$ship.type" />
 				<debug_text text="'$ship.ismodular: ' + @$ship.ismodular" />
 				<debug_text text="'$ship.canhaveattackablemodules: ' + @$ship.canhaveattackablemodules" />
