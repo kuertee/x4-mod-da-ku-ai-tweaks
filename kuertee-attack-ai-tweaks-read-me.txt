@@ -9,10 +9,12 @@ DeadAir's AI Tweaks read-me is here: https://github.com/kuertee/x4-mod-da-ku-ai-
 
 Updates
 =======
-v9.0.0.6, 29 Jun 2026:
-- Bug-fix: Avoid (i.e. take risk or not) behaviour of ships on escort only triggered when they initiate an attack. They now evaluate whether they should take the risk before initiating an attack as intended. E.g. Carriers were not avoiding/staying away from high-risk targets of their fleet because they needed to initiate an attack first. But sometimes, based on their base-game behaviours, they don't initiate an attack order except when attacked. In this version, they should stay away from high-risk targets when their fleet initiates an attack.
-- New feature: Deactivating the mod from the Settings > Extensions menu deactivates the mod's scripts and zeroes its data. More information is in the "Uninstall" section.
-- Note: Read the "Uninstall" section for important information on deactivating the mod and creating "clean" saves.
+v9.0.0.25, 25 Dec 2026:
+- Bug-fix: Plasma weapons weren't getting identified as heavy weapons like missiles and torpedoes are. i.e. S/M-class ships with plasma weapons was acquiring the avoid behaviour when they shouldn't.
+- Bug-fix: Non-fighter escorts were starying into battle when they should be staying away.
+- Bug-fix: Identifying new attack runs. Attack behaviours would sometimes get "confused" when stacked because data from the previous but still attack order were getting used. e.g. the incorrect enemy were being avoided, the distance for the Step Forward was incorrectly calculated, etc.
+- Compatibility with Military Exercises mod: Prevent ships in a military exercise from acquiring the avoid behaviour.
+- Bug-fix: The Avoid behaviour of was sometimes getting reset immediately causing the ship to get stuck.
 
 Attack AI Tweaks:
 =================
@@ -191,6 +193,11 @@ Russian localisation by leonkillerua.
 
 History
 =======
+v9.0.0.6, 29 Jun 2026:
+- Bug-fix: Avoid (i.e. take risk or not) behaviour of ships on escort only triggered when they initiate an attack. They now evaluate whether they should take the risk before initiating an attack as intended. E.g. Carriers were not avoiding/staying away from high-risk targets of their fleet because they needed to initiate an attack first. But sometimes, based on their base-game behaviours, they don't initiate an attack order except when attacked. In this version, they should stay away from high-risk targets when their fleet initiates an attack.
+- New feature: Deactivating the mod from the Settings > Extensions menu deactivates the mod's scripts and zeroes its data. More information is in the "Uninstall" section.
+- Note: Read the "Uninstall" section for important information on deactivating the mod and creating "clean" saves.
+
 v9.0.0.4, 17 Jun 2026:
 - Compatibility: 9.0.
 - Bug-fix: Attack AI Tweaks: Station attackers would stick to their module targets even if a new attack order was given either by the player or the AI.
